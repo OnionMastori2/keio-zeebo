@@ -1,0 +1,25 @@
+# game-derived files: never commit these
+*.iso
+*.bin
+*.cue
+*.chd
+*.ogg
+*.dat
+*.mod
+*.mif
+gen/
+build/
+*_work/
+keio_zeebo/
+programs/
+files/
+# build products
+*.o
+*.a
+*.elf
+obj/
+keiotest
+__pycache__/
+*.ppm
+*.raw
+missing.txt

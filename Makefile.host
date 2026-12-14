@@ -1,0 +1,18 @@
+# Linux/macOS test harness: runs the recompiled game headless, dumps frames (PPM) and audio.
+#   python3 build.py --cue <disc.cue> --out out --keep-work ...   (or run recomp/gen_all.py yourself)
+#   make -f Makefile.host GEN=out_work/gen
+#   ./keiotest out_work/track1.iso <frames> <dump every N> "<pad script>"
+GEN ?= build/gen
+CFLAGS=-O1 -g -DRT_TRACE_ON -DKEIO_TEST -Wall -Wno-unused-label -Wno-unused-variable -Wno-unused-result -Irecomp -Iruntime
+GENSRC=$(wildcard $(GEN)/*.c)
+OBJ=$(GENSRC:$(GEN)/%.c=obj/%.o) obj/m68k_rt.o obj/scd.o obj/hle.o obj/vdp.o obj/asic.o obj/pcm.o obj/port_ui.o obj/host_test.o
+keiotest: $(OBJ)
+	$(CC) -o $@ $(OBJ)
+obj/%.o: $(GEN)/%.c recomp/m68k_rt.h
+	@mkdir -p obj; $(CC) $(CFLAGS) -c -o $@ $<
+obj/%.o: runtime/%.c $(wildcard runtime/*.h) recomp/m68k_rt.h
+	@mkdir -p obj; $(CC) $(CFLAGS) -c -o $@ $<
+obj/m68k_rt.o: recomp/m68k_rt.c recomp/m68k_rt.h
+	@mkdir -p obj; $(CC) $(CFLAGS) -c -o $@ $<
+clean:
+	rm -rf obj keiotest

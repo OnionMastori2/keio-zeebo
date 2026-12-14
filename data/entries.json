@@ -1,0 +1,88 @@
+{
+ "EF_main": [
+  "ff2f34",
+  "ff3006"
+ ],
+ "EF_sub": [
+  "00dcc2",
+  "00e668",
+  "00dd20",
+  "00de04",
+  "00b432"
+ ],
+ "DEMO2_main": [
+  "ff157a"
+ ],
+ "DEMO2_sub": [
+  "00bc68"
+ ],
+ "TITLE_main": [
+  "ff2560",
+  "ff14f2",
+  "ff1542"
+ ],
+ "DEMO_sub": [
+  "00d4ba"
+ ],
+ "DEMO_main": [
+  "ff1a18",
+  "ff1186",
+  "ff148e",
+  "ff119c",
+  "ff141a",
+  "ff1190",
+  "ff12ce",
+  "ff125a",
+  "ff12e6",
+  "ff12fc",
+  "ff1316",
+  "ff133e",
+  "ff13ee",
+  "ff1204",
+  "ff1350",
+  "ff1176",
+  "ff14c6",
+  "ff124a"
+ ],
+ "KEIO1_main": [
+  "ff7482",
+  "ffb09a",
+  "ff1018"
+ ],
+ "DK1_sub": [
+  "00cabc"
+ ],
+ "KEIO2_main": [
+  "ff7482",
+  "ffb09a"
+ ],
+ "KEIO3_main": [
+  "ff7482",
+  "ffb09e",
+  "ff1018"
+ ],
+ "KEIO3B_main": [
+  "ff7482",
+  "ffb09a",
+  "ff1018"
+ ],
+ "KEIO4_main": [
+  "ff7482",
+  "ffb09a",
+  "ff1018"
+ ],
+ "KEIO5_main": [
+  "ff7482",
+  "ffb09a",
+  "ff1018"
+ ],
+ "KEIO6_main": [
+  "ff7482",
+  "ffb09a"
+ ],
+ "KEIO7_main": [
+  "ff7482",
+  "ffb0e0",
+  "ff1018"
+ ]
+}

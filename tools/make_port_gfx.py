@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Generate runtime/port_gfx.h: fonts and tiles for the port's in-game menu additions.
+
+Options font: 16-row glyphs extracted from the game's options screen (tools/optfont_src.json)
+plus hand-drawn digits and accented capitals in the same style.
+Title font: 8-row glyphs from the title menu's small English captions (tools/smallfont_src.json)
+plus hand-drawn letters the captions do not contain.
+Kanji: "終了" (EXIT) rendered with Noto Sans CJK JP Black into 8x4 tiles, indices 2..8 like the
+game's 設定 / ゲーム開始 tiles.
+
+Usage: python3 -I make_port_gfx.py <tools dir> <out header>
+"""
+import json, sys, os
+from PIL import Image, ImageDraw, ImageFont
+
+tdir, out = sys.argv[1], sys.argv[2]
+opt = json.load(open(os.path.join(tdir, 'optfont_src.json')))
+small = json.load(open(os.path.join(tdir, 'smallfont_src.json')))
+
+# ------------------------------------------------------------------ options font (16 rows)
+def cap(rows12):
+    return ['.' * len(rows12[0])] * 2 + rows12 + ['.' * len(rows12[0])] * 2
+
+extra = {
+    '1': ['..##...', '.###...', '####...', '..##...', '..##...', '..##...', '..##...', '..##...',
+          '..##...', '..##...', '######.', '######.'],
+    '4': ['....##.', '...###.', '..####.', '.##.##.', '##..##.', '##..##.', '#######', '#######',
+          '....##.', '....##.', '....##.', '....##.'],
+    'Q': ['.#####.', '#######', '##...##', '##...##', '##...##', '##...##', '##...##', '##...##',
+          '##.####', '##..###', '#######', '.######'],
+    'J': ['.....##', '.....##', '.....##', '.....##', '.....##', '.....##', '.....##', '.....##',
+          '.....##', '##...##', '#######', '.#####.'],
+    '5': ['#######', '#######', '##.....', '##.....', '######.', '#######', '.....##', '.....##',
+          '##...##', '##...##', '#######', '.#####.'],
+}
+for k, v in extra.items():
+    opt[k] = {'mask': cap(v)}
+
+ACUTE = {7: ['...##..', '..##...'], 4: ['.##.', '##..']}
+TILDE = ['.###.##', '##.###.']
+CIRC = ['..###..', '.##.##.']
+CED = ['...##..', '..##...']
+
+
+def accented(base, acc=None, ced=False):
+    m = list(opt[base]['mask'])
+    w = len(m[0])
+    if acc is not None:
+        a = acc if isinstance(acc, list) else acc[w]
+        a = [r[:w].ljust(w, '.') for r in a]
+        m[0], m[1] = a
+    if ced:
+        m[14], m[15] = [r[:w].ljust(w, '.') for r in CED]
+    return {'mask': m}
+
+
+for ch, base, acc in (('Á', 'A', ACUTE), ('É', 'E', ACUTE), ('Í', 'I', ACUTE), ('Ó', 'O', ACUTE),
+                      ('Ú', 'U', ACUTE), ('Ñ', 'N', TILDE), ('Ã', 'A', TILDE), ('Õ', 'O', TILDE),
+                      ('Ê', 'E', CIRC)):
+    opt[ch] = accented(base, acc)
+opt['Ç'] = accented('C', ced=True)
+
+# ------------------------------------------------------------------ title font (8 rows)
+def s8(rows6):
+    return ['.' * len(rows6[0])] + rows6 + ['.' * len(rows6[0])]
+
+small_extra = {
+    'C': ['.#####.', '##...##', '##.....', '##.....', '##...##', '.#####.'],
+    'U': ['##...##', '##...##', '##...##', '##...##', '##...##', '.#####.'],
+    'L': ['##.....', '##.....', '##.....', '##.....', '##.....', '#######'],
+    'J': ['....##.', '....##.', '....##.', '##..##.', '##..##.', '.####..'],
+    'X': ['##...##', '.##.##.', '..###..', '..###..', '.##.##.', '##...##'],
+    'D': ['######.', '##...##', '##...##', '##...##', '##...##', '######.'],
+}
+for k, v in small_extra.items():
+    small[k] = s8(v)
+small['Ç'] = small['C'][:7] + ['...##..']
+small['Õ'] = ['.##..#.', '#..##..', '.#####.', '##...##', '##...##', '##...##', '.#####.', '.......']
+
+# ------------------------------------------------------------------ kanji tiles
+font = None
+for path in ('/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc',
+             '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'):
+    if os.path.exists(path):
+        for idx in range(10):
+            try:
+                f = ImageFont.truetype(path, 30, index=idx)
+            except Exception:
+                break
+            if 'JP' in ' '.join(f.getname()):
+                font = f
+                break
+    if font:
+        break
+assert font, 'no CJK font'
+img = Image.new('L', (64, 32), 0)
+dr = ImageDraw.Draw(img)
+for i, ch in enumerate('終了'):
+    bb = dr.textbbox((0, 0), ch, font=font)
+    w, h = bb[2] - bb[0], bb[3] - bb[1]
+    dr.text((i * 32 + (32 - w) // 2 - bb[0], (32 - h) // 2 - bb[1]), ch, font=font, fill=255)
+kanji = []      # 32 tiles, row-major 8 x 4
+for ty in range(4):
+    for tx in range(8):
+        t = []
+        for y in range(8):
+            for x in range(0, 8, 2):
+                px = []
+                for dx in range(2):
+                    a = img.getpixel((tx * 8 + x + dx, ty * 8 + y))
+                    px.append(0 if a < 48 else 2 + min(6, (a - 48) * 7 // 208))
+                t.append(px[0] << 4 | px[1])
+        kanji.append(t)
+
+# ------------------------------------------------------------------ emit
+def cstr(c):
+    return '0x%04x' % ord(c)
+
+L = ['/* generated by tools/make_port_gfx.py - do not edit */', '#pragma once', '#include <stdint.h>', '']
+L.append('typedef struct { uint16_t ch; uint8_t w; uint8_t fixed; uint16_t rows[16]; uint8_t idx[16][4]; } OptGlyph;')
+L.append('typedef struct { uint16_t ch; uint8_t w; uint8_t rows[8]; } SmallGlyph;')
+L.append('static const OptGlyph opt_glyphs[] = {')
+for ch in sorted(opt):
+    g = opt[ch]
+    if 'idx' in g:      # bracket: fixed indices
+        rows = g['idx']
+        w = len(rows[0])
+        masks = [sum(1 << x for x in range(w) if r[x] != '0') for r in rows]
+        idx = [[int(r[x], 16) if x < w else 0 for x in range(4)] for r in rows]
+        L.append('  {%s, %d, 1, {%s}, {%s}},' % (cstr(ch), w, ','.join(map(str, masks)),
+                 ','.join('{%s}' % ','.join(map(str, r)) for r in idx)))
+    else:
+        rows = g['mask']
+        w = len(rows[0])
+        masks = [sum(1 << x for x in range(w) if r[x] == '#') for r in rows]
+        L.append('  {%s, %d, 0, {%s}, {{0}}},' % (cstr(ch), w, ','.join(map(str, masks))))
+L.append('};')
+L.append('static const SmallGlyph small_glyphs[] = {')
+for ch in sorted(small):
+    rows = small[ch]
+    w = len(rows[0])
+    masks = [sum(1 << x for x in range(w) if r[x] == '#') for r in rows]
+    L.append('  {%s, %d, {%s}},' % (cstr(ch), w, ','.join(map(str, masks))))
+L.append('};')
+L.append('static const uint8_t kanji_exit_tiles[32][32] = {')
+for t in kanji:
+    L.append('  {%s},' % ','.join('0x%02x' % b for b in t))
+L.append('};')
+open(out, 'w').write('\n'.join(L) + '\n')
+img.resize((256, 128)).save(os.path.join(os.path.dirname(out), '..', 'kanji_preview.png'))
+print('glyphs', len(opt), 'small', len(small))
